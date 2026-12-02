@@ -30,6 +30,12 @@ const membershipMembersRoutes = require('./routes/membership-members');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Railway puts one proxy in front of the app. Trusting it makes req.ip the
+// visitor's own address, so each rate limiter counts per visitor instead of
+// treating everyone as one (which would let one person's failed logins or
+// form posts block the whole site).
+app.set('trust proxy', 1);
+
 // --- Middleware ---
 // crossOriginResourcePolicy is relaxed to "cross-origin" because the
 // /uploads/* route below redirects to images on R2, which the frontend
