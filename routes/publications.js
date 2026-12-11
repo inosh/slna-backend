@@ -59,9 +59,9 @@ const WORD_TYPES = {
 };
 const safeFileName = (name) => String(name).replace(/[^\w.\- ()]/g, '_');
 
-// Abstracts: at most 300 words (excluding title, authors and keywords), as in
-// the nursing conference guidelines SLNA follows.
-const ABSTRACT_MAX_WORDS = 300;
+// Research papers: a short summary of at most 100 words. The formatted
+// abstract itself (300 words, per SLNA's guidelines) is in the PDF.
+const SUMMARY_MAX_WORDS = 100;
 const wordCount = (text) => (String(text || '').trim().match(/\S+/g) || []).length;
 
 function badRequest(message) {
@@ -138,7 +138,7 @@ function readFields(body, type) {
 
   const values = {
     title: text('title', 'Title', 300, true),
-    description: text('description', type === 'research' ? 'Abstract' : 'Description', 5000, false),
+    description: text('description', type === 'research' ? 'Summary' : 'Description', 5000, false),
     issue_label: null,
     authors: null,
     research_type: null,
@@ -173,8 +173,8 @@ function readFields(body, type) {
     }
 
     const words = wordCount(values.description);
-    if (words > ABSTRACT_MAX_WORDS) {
-      throw badRequest(`The abstract must be ${ABSTRACT_MAX_WORDS} words or fewer (it has ${words}).`);
+    if (words > SUMMARY_MAX_WORDS) {
+      throw badRequest(`The summary must be ${SUMMARY_MAX_WORDS} words or fewer (it has ${words}).`);
     }
 
     values.rights_basis = clean(body.rights_basis);
@@ -459,4 +459,4 @@ router.delete('/:id', requireAuth, async (req, res, next) => {
 module.exports = router;
 module.exports.RESEARCH_TYPES = RESEARCH_TYPES;
 module.exports.RIGHTS = RIGHTS;
-module.exports.ABSTRACT_MAX_WORDS = ABSTRACT_MAX_WORDS;
+module.exports.SUMMARY_MAX_WORDS = SUMMARY_MAX_WORDS;
