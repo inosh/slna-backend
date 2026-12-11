@@ -9,12 +9,15 @@
     "create-admin": "node db/create-admin.js",
     "backup": "node db/backup-to-r2.js",
     "download-backup": "node db/download-backup.js",
+    "restore-local": "node db/restore-local.js",
     "reminders": "node db/run-reminders.js",
-    "migrate:membership": "node db/migrate-membership-categories.js"
+    "migrate:membership": "node db/migrate-membership-categories.js",
+    "migrate:publications": "node db/migrate-publications.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1145.0",
     "@aws-sdk/lib-storage": "^3.1145.0",
+    "archiver": "^5.3.2",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

@@ -25,6 +25,10 @@ class R2Storage {
 
   _handleFile(req, file, callback) {
     const key = this.keyFn(req, file);
+    // Count the bytes as they stream past: R2 only reports a size for
+    // multipart (large) uploads, so small files would otherwise have none.
+    let size = 0;
+    file.stream.on('data', (chunk) => { size += chunk.length; });
 
     const upload = new Upload({
       client: s3,
@@ -38,7 +42,7 @@ class R2Storage {
 
     upload.done()
       .then((result) => {
-        callback(null, { key, size: result.ContentLength });
+        callback(null, { key, size: result.ContentLength || size });
       })
       .catch(callback);
   }
@@ -196,7 +200,34 @@ const uploadExecCommitteePhoto = multer({
   limits: { fileSize: 15 * 1024 * 1024 }, // 15MB max
 });
 
+// Research & Publications: "pdf" (the publication), an optional "cover"
+// image and, for guidelines, optional Word attachments ("template" and
+// "declaration") -- all public (anyone may read or download a publication).
+const publicationFilter = (req, file, cb) => {
+  if (file.fieldname === 'pdf') {
+    if (file.mimetype === 'application/pdf') return cb(null, true);
+    return cb(new Error('Only PDF files are allowed for the publication.'));
+  }
+  if (file.fieldname === 'cover') {
+    if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) return cb(null, true);
+    return cb(new Error('Only JPEG, PNG or WEBP images are allowed for the cover.'));
+  }
+  if (file.fieldname === 'template' || file.fieldname === 'declaration') {
+    const word = ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'];
+    if (word.includes(file.mimetype) || /\.docx?$/i.test(file.originalname)) return cb(null, true);
+    return cb(new Error(`Only Word files (.docx or .doc) are allowed for the ${file.fieldname === 'template' ? 'template' : 'declaration form'}.`));
+  }
+  cb(new Error('Unexpected upload field.'));
+};
+
+const uploadPublicationFiles = multer({
+  storage: makeStorage('publications'),
+  fileFilter: publicationFilter,
+  limits: { fileSize: 30 * 1024 * 1024, files: 4 }, // 30MB, the documents limit
+}).fields([{ name: 'pdf', maxCount: 1 }, { name: 'cover', maxCount: 1 }, { name: 'template', maxCount: 1 }, { name: 'declaration', maxCount: 1 }]);
+
 module.exports = {
+  uploadPublicationFiles,
   uploadNewsPhoto,
   uploadNewsDocument,
   uploadAlbumPhotos,

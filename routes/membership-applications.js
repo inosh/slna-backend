@@ -806,6 +806,55 @@ async function rejectDuplicateApplication(nicNumber) {
     }
 }
 
+/*
+ * Public: early duplicate check for the join form. Called as soon as the
+ * applicant enters their NIC, so someone who is already a member, or who
+ * already has an application in progress, finds out before filling in the
+ * rest of the form and uploading files. Same rules and messages as the
+ * check made when the form is submitted (rejectDuplicateApplication), which
+ * stays in place.
+ *
+ * POST /api/membership/applications/check-nic   { nicNumber }
+ *   -> 200 { success: true, available: true }
+ *   -> 200 { success: true, available: false, message }
+ */
+router.post(
+    '/applications/check-nic',
+
+    membershipLookupLimiter,
+
+    async function (req, res, next) {
+        try {
+            const nicNumber = cleanText(req.body.nicNumber);
+
+            if (!nicNumber || !isValidNic(nicNumber)) {
+                return res.status(400).json({
+                    success: false,
+                    message: INVALID_NIC_MESSAGE
+                });
+            }
+
+            try {
+                await rejectDuplicateApplication(nicNumber);
+            } catch (error) {
+                if (error.statusCode === 409) {
+                    return res.json({
+                        success: true,
+                        available: false,
+                        message: error.message
+                    });
+                }
+
+                throw error;
+            }
+
+            return res.json({ success: true, available: true });
+        } catch (error) {
+            return next(error);
+        }
+    }
+);
+
 router.post(
     '/applications',
 

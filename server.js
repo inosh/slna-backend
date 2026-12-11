@@ -26,9 +26,16 @@ const legacyMembersRoutes = require('./routes/legacy-members');
 const memberDirectoryRoutes = require('./routes/member-directory');
 const membershipRenewalsRoutes = require('./routes/membership-renewals').router;
 const membershipMembersRoutes = require('./routes/membership-members');
+const publicationsRoutes = require('./routes/publications');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Railway puts one proxy in front of the app. Trusting it makes req.ip the
+// visitor's own address, so each rate limiter counts per visitor instead of
+// treating everyone as one (which would let one person's failed logins or
+// form posts block the whole site).
+app.set('trust proxy', 1);
 
 // --- Middleware ---
 // crossOriginResourcePolicy is relaxed to "cross-origin" because the
@@ -84,6 +91,8 @@ app.use(
 app.use('/api/membership', membershipRenewalsRoutes);
 // Admin: members, renewals, membership settings, reminders.
 app.use('/api/membership-admin', membershipMembersRoutes);
+// Research & Publications: research papers, SLNA Journal, newsletters, annual reports.
+app.use('/api/publications', publicationsRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/event-registrations', eventRegistrationsRoutes);
 app.use('/api/contact-queries', contactQueriesRoutes);
