@@ -9,6 +9,7 @@
     "create-admin": "node db/create-admin.js",
     "backup": "node db/backup-to-r2.js",
     "download-backup": "node db/download-backup.js",
+    "restore-local": "node db/restore-local.js",
     "reminders": "node db/run-reminders.js",
     "migrate:membership": "node db/migrate-membership-categories.js"
   },
